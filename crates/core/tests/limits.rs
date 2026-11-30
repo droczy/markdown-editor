@@ -180,6 +180,19 @@ fn long_link_title_with_many_ampersands() {
     render_on_small_stack(fill("[a](b \"", "&", "\")"));
 }
 
+/// Link addresses must be checked in linear time, also with a long user
+/// name followed by many `..` segments (SR-2026-006). Before, this input of
+/// 4 MiB took about a minute.
+#[test]
+fn long_link_address_with_many_dot_segments() {
+    let n = 1 << 20;
+    render_on_small_stack(format!(
+        "[a](https://{}@example.com/{})",
+        "a".repeat(n),
+        "../".repeat(n)
+    ));
+}
+
 #[test]
 fn large_ordinary_document() {
     let section =
