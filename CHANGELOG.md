@@ -65,6 +65,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the document changes, also when the process ends while the preview
   replaces its content; before, it tried again without limit
   (recommendation of the v0.1.0-beta.1 review).
+- Link addresses are checked in linear time (denial of service,
+  SR-2026-006). Certain long link addresses took quadratic time to check:
+  a crafted document of 4 MB kept the preview busy for about a minute,
+  and one at the size limit for several minutes, while the editor kept
+  working. Updated `url`, which the sanitizer uses to check link
+  addresses, from 2.5.8 to 2.5.9, and with it `form_urlencoded` from
+  1.2.2 to 1.2.3. A regression test renders such a link of 4 MiB within
+  the time limit. v0.1.0-beta.1 is affected.
+- The same update fixes RUSTSEC-2026-0592 (stack overflow when computing
+  the origin of nested `blob:` addresses). Not exploitable here: neither
+  the sanitizer nor the app computes the origin of an address.
 
 ## [0.1.0-beta.1] - 2026-11-19
 
