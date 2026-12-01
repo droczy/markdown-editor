@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0-beta.2] - 2026-11-21
+## [0.1.0-beta.2] - 2026-12-01
 
 ### Added
 
@@ -18,9 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FEATURES.md` plans a command to open files from the terminal, together
   with the folders and file tree.
 - Full security review of this release (preview updates in place, reload
-  limit, task clicks and the mouse pointer, link notice): report in
-  `docs/security/reviews/2026-11-v0.1.0-beta.2.md`. It has no findings;
-  the hardening it led to is listed under *Security*.
+  limit, task clicks and the mouse pointer, link notice, the update of
+  `url`): report in `docs/security/reviews/2026-11-v0.1.0-beta.2.md`. It
+  has one finding, SR-2026-006, fixed before this release; the finding and
+  the hardening the review led to are listed under *Security*.
 
 ### Changed
 

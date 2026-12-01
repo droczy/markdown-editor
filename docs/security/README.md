@@ -18,7 +18,7 @@ Completed reports are published in `docs/security/reviews/`:
   preview, links, task checkboxes and the release workflow.
 - [2026-11: v0.1.0-beta.2](reviews/2026-11-v0.1.0-beta.2.md): the preview
   updating in place, its reload limit, task clicks and the mouse pointer,
-  and the link notice.
+  the link notice, and the update of `url` (SR-2026-006).
 
 ## When reviews happen
 

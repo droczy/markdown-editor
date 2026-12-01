@@ -1,6 +1,6 @@
 # Threat model
 
-Last updated: 2026-11-21, for v0.1.0-beta.2 (macOS). This document is
+Last updated: 2026-11-30, for v0.1.0-beta.2 (macOS). This document is
 updated at every full review (see the [process](README.md)).
 
 ## System overview
