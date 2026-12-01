@@ -36,6 +36,46 @@ jobs:
           tool: cargo-deny@0.20.2
       - run: cargo deny --locked check advisories
 
+  # A published release keeps its locked dependencies when main moves on:
+  # check the latest published release against new advisories as well. The
+  # exceptions in main's deny.toml apply, so an advisory accepted on main is
+  # accepted for the release too. Remove an exception from deny.toml only
+  # after the next release, or this job fails for the release that needs it.
+  release-advisories:
+    name: Advisories (latest release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the latest published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          tag="$(gh api "repos/$REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | last | .tag_name // ""')"
+          # Only a release tag (vX.Y.Z or vX.Y.Z-beta.N, as in
+          # scripts/prepare-release.sh) is passed on.
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$tag" =~ ^v$number\.$number\.$number(-beta\.[1-9][0-9]*)?$ ]]; then
+            echo "::error::No published release with a release tag found"
+            exit 1
+          fi
+          echo "Latest published release: $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          path: release
+          persist-credentials: false
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: cargo-deny@0.20.2
+      - run: cargo deny --manifest-path release/Cargo.toml --config deny.toml --locked check advisories
+
   fuzz:
     name: Fuzzing (30 minutes)
     runs-on: ubuntu-latest

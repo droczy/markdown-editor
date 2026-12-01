@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The nightly advisory check also covers the latest published release: its
+  locked dependencies are checked against new RustSec advisories every
+  night, with the exceptions in `deny.toml` on `main`, so a new advisory for
+  a published version is noticed even after `main` has moved on.
+
 ## [0.1.0-beta.2] - 2026-12-01
 
 ### Added
