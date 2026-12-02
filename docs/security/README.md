@@ -62,7 +62,8 @@ Every full review follows these eight steps in order.
 3. **Automated evidence:** Collect the results for the reviewed commit:
    - CI: tests, coverage, short fuzzing, dependency audit and the app
      verification.
-   - The latest nightly fuzzing and mutation testing.
+   - The latest nightly fuzzing, mutation testing and advisory checks
+     (`main` and the latest release).
    - CodeQL.
    - Dependabot and secret scanning alerts.
 4. **Checklist:** Assess every item of the [checklist](checklist.md) as

@@ -45,7 +45,9 @@ Only the latest release receives security fixes during early development.
   by a compiler lint).
 - **Verification.** Every change runs unit, snapshot, property-based and
   security tests on macOS and Linux, coverage checks, dependency audits and
-  fuzzing; longer fuzzing and mutation testing run nightly.
+  fuzzing; longer fuzzing and mutation testing run nightly, and every night
+  the dependencies of `main` and of the latest release are checked against
+  new advisories.
 - **Supply chain.** Dependencies are locked, audited (`cargo-deny`) and
   restricted to crates.io and permissive licenses; GitHub Actions are pinned
   to commit SHAs; new dependency releases are adopted after a cooldown.

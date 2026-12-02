@@ -36,6 +36,7 @@ trust boundaries and threats, or "None".
 | Nightly fuzzing (duration, crashes) | | |
 | Nightly mutation testing (missed mutants) | | |
 | Dependency audit (`cargo deny check`) | | |
+| Nightly advisory checks (`main`, latest release) | | |
 | macOS app verification | | |
 | CodeQL alerts | | |
 | Dependabot and secret scanning alerts | | |
