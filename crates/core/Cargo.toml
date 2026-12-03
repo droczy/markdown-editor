@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 # Markdown parser (CommonMark + GitHub Flavored Markdown). Default features
 # (CLI, syntect, bon) are disabled to keep the dependency tree small.
-comrak = { version = "0.59.0", default-features = false }
+comrak = { version = "1.0.0", default-features = false }
 # HTML sanitizer used as a second line of defence after comrak.
 ammonia = "4.2.4"
 
