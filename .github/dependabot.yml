@@ -8,6 +8,13 @@ updates:
     # packages; security updates are not delayed.
     cooldown:
       default-days: 14
+    # The fuzzing workspace builds crates/core too, so an update of a
+    # dependency both workspaces lock must change both lock files at once.
+    # Without this group, Dependabot opens one pull request per directory,
+    # and each of them leaves the other lock file behind.
+    groups:
+      workspaces:
+        group-by: dependency-name
     commit-message:
       prefix: build
       include: scope

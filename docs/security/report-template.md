@@ -40,6 +40,7 @@ trust boundaries and threats, or "None".
 | macOS app verification | | |
 | CodeQL alerts | | |
 | Dependabot and secret scanning alerts | | |
+| Advisories in the repositories of comrak, ammonia, html5ever and url | | |
 
 ## 4. Checklist
 
