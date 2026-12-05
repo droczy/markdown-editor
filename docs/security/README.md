@@ -46,7 +46,9 @@ The *Security* section of the pull request answers:
 3. Which mitigations and tests address them? Attack tests are required for
    new input paths.
 4. Which dependencies are added or updated? Give the reason, license,
-   maintenance status and known advisories.
+   maintenance status and known advisories, including the advisories a
+   dependency publishes only in its own repository (see step 3 of the
+   full review).
 5. What residual risk remains?
 
 Changes that affect none of the areas above state "Not security-relevant".
@@ -66,6 +68,12 @@ Every full review follows these eight steps in order.
      (`main` and the latest release).
    - CodeQL.
    - Dependabot and secret scanning alerts.
+   - The security advisories that the crates processing document content
+     publish in their own GitHub repositories, compared with the locked
+     versions: currently comrak, ammonia, html5ever and url
+     (`gh api repos/<owner>/<repo>/security-advisories`). Such advisories
+     reach GitHub's advisory database late or not at all and are not always
+     in RustSec, so Dependabot and the advisory checks can miss them.
 4. **Checklist:** Assess every item of the [checklist](checklist.md) as
    *pass*, *fail* or *not applicable*, with evidence.
 5. **Attack attempts:** Attack every trust boundary manually and with

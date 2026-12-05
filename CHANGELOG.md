@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   workspace share in one pull request for both lock files. Before, it
   opened one pull request per workspace, and each of them left the other
   lock file out of date.
+- Security reviews also check the advisories that the crates processing
+  document content (comrak, ammonia, html5ever and url) publish in their
+  own repositories. Such advisories reach GitHub's advisory database late
+  or not at all, so Dependabot and the advisory checks can miss them.
 
 ### Security
 
