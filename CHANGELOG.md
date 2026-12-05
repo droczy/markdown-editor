@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   night, with the exceptions in `deny.toml` on `main`, so a new advisory for
   a published version is noticed even after `main` has moved on.
 
+### Security
+
+- Fuzzing, in every pull request and every night, first checks that
+  `fuzz/Cargo.lock` is up to date and then builds exactly the locked
+  versions. Before, a lock file that no longer matched the manifests went
+  unnoticed, and fuzzing built the newest matching versions instead, which
+  can be younger than the 14-day minimum for new releases.
+
 ## [0.1.0-beta.2] - 2026-12-01
 
 ### Added
