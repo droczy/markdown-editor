@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   locked dependencies are checked against new RustSec advisories every
   night, with the exceptions in `deny.toml` on `main`, so a new advisory for
   a published version is noticed even after `main` has moved on.
+- Dependabot updates a dependency that the main workspace and the fuzzing
+  workspace share in one pull request for both lock files. Before, it
+  opened one pull request per workspace, and each of them left the other
+  lock file out of date.
 
 ### Security
 
