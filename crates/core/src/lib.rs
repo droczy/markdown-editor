@@ -36,6 +36,7 @@ pub use page::{
 pub use task::{MAX_TASK_TOKEN_BYTES, TaskToggle, is_valid_task_token, toggle_task};
 
 use std::fmt;
+use std::time::{Duration, Instant};
 
 /// Largest accepted Markdown input in bytes (10 MiB).
 ///
@@ -61,6 +62,32 @@ pub const MAX_NESTING_DEPTH: usize = 1_000;
 /// produce about 700 000 nodes.
 pub const MAX_NODES: usize = 1_000_000;
 
+/// Longest time parsing may take: 3 seconds, or 15 seconds in unoptimized
+/// builds, which parse about ten times slower.
+///
+/// Bounds the time of parsing, also for inputs on which the parser needs
+/// quadratic time (SR-2026-007). The parser checks the time every few
+/// hundred steps, so parsing stops shortly after the limit is reached; for
+/// the one step it does not check often enough, see
+/// [`MAX_LINK_REFERENCE_DEFINITIONS`]. Ordinary documents stay far below the
+/// limit: 10 MiB of prose parse in about 0.1 seconds, and no accepted test
+/// input takes longer than 0.15 seconds.
+pub const MAX_PARSE_TIME: Duration = if cfg!(debug_assertions) {
+    Duration::from_secs(15)
+} else {
+    Duration::from_secs(3)
+};
+
+/// Most link reference definitions (`[label]: destination`) a document may
+/// contain (10 000).
+///
+/// Bounds the work of collecting the definitions, which [`MAX_PARSE_TIME`]
+/// does not cover (SR-2026-007). Every definition contains `]:`, so the core
+/// counts that sequence instead of parsing: an upper bound, which also counts
+/// `]:` elsewhere, for example in code. Real documents rarely have more than
+/// a few hundred definitions.
+pub const MAX_LINK_REFERENCE_DEFINITIONS: usize = 10_000;
+
 /// Errors that can occur while rendering Markdown.
 /// Deliberately exhaustive: adding a variant must fail to compile in every
 /// consumer (e.g. the FFI crate) until it is handled there.
@@ -85,6 +112,17 @@ pub enum RenderError {
         /// The maximum allowed number of nodes.
         limit: usize,
     },
+    /// Parsing the document takes longer than [`MAX_PARSE_TIME`].
+    ParsingTooSlow {
+        /// The maximum allowed parsing time.
+        limit: Duration,
+    },
+    /// The document may contain more than [`MAX_LINK_REFERENCE_DEFINITIONS`]
+    /// link reference definitions.
+    TooManyLinkReferenceDefinitions {
+        /// The maximum allowed number of definitions.
+        limit: usize,
+    },
 }
 
 impl fmt::Display for RenderError {
@@ -102,6 +140,16 @@ impl fmt::Display for RenderError {
                 f,
                 "document is too complex to render (more than {limit} syntax tree nodes)"
             ),
+            Self::ParsingTooSlow { limit } => write!(
+                f,
+                "document is too complex to render (parsing takes longer than {} seconds)",
+                limit.as_secs_f64()
+            ),
+            Self::TooManyLinkReferenceDefinitions { limit } => write!(
+                f,
+                "document is too complex to render \
+                 (more than {limit} possible link reference definitions)"
+            ),
         }
     }
 }
@@ -118,8 +166,12 @@ impl std::error::Error for RenderError {}
 ///
 /// Returns [`RenderError::InputTooLarge`] if `markdown` is larger than
 /// [`MAX_INPUT_BYTES`], [`RenderError::TooManyNodes`] if its syntax tree
-/// would exceed [`MAX_NODES`], and [`RenderError::NestingTooDeep`] if it
-/// nests elements deeper than [`MAX_NESTING_DEPTH`].
+/// would exceed [`MAX_NODES`], [`RenderError::ParsingTooSlow`] if parsing it
+/// takes longer than [`MAX_PARSE_TIME`],
+/// [`RenderError::TooManyLinkReferenceDefinitions`] if it may contain more
+/// than [`MAX_LINK_REFERENCE_DEFINITIONS`] link reference definitions, and
+/// [`RenderError::NestingTooDeep`] if it nests elements deeper than
+/// [`MAX_NESTING_DEPTH`].
 ///
 /// # Panics
 ///
@@ -141,8 +193,7 @@ pub fn render_html(markdown: &str) -> Result<String, RenderError> {
     }
     let options = markdown_options();
     let arena = comrak::Arena::new();
-    let root = parse_within_limit(&arena, markdown, &options, MAX_NODES)
-        .ok_or(RenderError::TooManyNodes { limit: MAX_NODES })?;
+    let root = parse_within_limits(&arena, markdown, &options, MAX_NODES, MAX_PARSE_TIME)?;
 
     let depth = nesting_depth(root);
     if depth > MAX_NESTING_DEPTH {
@@ -159,23 +210,47 @@ pub fn render_html(markdown: &str) -> Result<String, RenderError> {
     Ok(sanitize::sanitize(&unsanitized))
 }
 
-/// Parses `markdown`, or returns `None` if the syntax tree would have more
-/// than `max_nodes` nodes.
+/// Parses `markdown`, or returns [`RenderError::TooManyNodes`] if the syntax
+/// tree would have more than `max_nodes` nodes,
+/// [`RenderError::ParsingTooSlow`] if parsing takes longer than `max_time`,
+/// or [`RenderError::TooManyLinkReferenceDefinitions`] before parsing if the
+/// document may contain more than [`MAX_LINK_REFERENCE_DEFINITIONS`] link
+/// reference definitions.
 ///
-/// Parsing stops shortly after the limit is reached instead of completing
-/// first, so memory use stays bounded while parsing, too.
-fn parse_within_limit<'a>(
+/// Parsing stops shortly after a limit is reached instead of completing
+/// first, so memory use and time stay bounded while parsing, too.
+fn parse_within_limits<'a>(
     arena: &'a comrak::Arena<'a>,
     markdown: &str,
     options: &comrak::Options<'_>,
     max_nodes: usize,
-) -> Option<comrak::Node<'a>> {
+    max_time: Duration,
+) -> Result<comrak::Node<'a>, RenderError> {
+    if may_have_more_link_reference_definitions(markdown, MAX_LINK_REFERENCE_DEFINITIONS) {
+        return Err(RenderError::TooManyLinkReferenceDefinitions {
+            limit: MAX_LINK_REFERENCE_DEFINITIONS,
+        });
+    }
     // The arena holds every node allocated so far, including nodes that are
     // merged away later, so its size reflects the memory actually in use.
     let too_many_nodes = || arena.len() > max_nodes;
-    let root = comrak::try_parse_document(arena, markdown, options, &too_many_nodes).ok()?;
+    let start = Instant::now();
+    let should_stop = || too_many_nodes() || start.elapsed() > max_time;
+    let parsed = comrak::try_parse_document(arena, markdown, options, &should_stop);
     // comrak asks only every few hundred steps; check the final size exactly.
-    (!too_many_nodes()).then_some(root)
+    if too_many_nodes() {
+        return Err(RenderError::TooManyNodes { limit: max_nodes });
+    }
+    // Within the node limit, only the time limit stops parsing.
+    parsed.map_err(|_| RenderError::ParsingTooSlow { limit: max_time })
+}
+
+/// Whether `markdown` may contain more than `limit` link reference
+/// definitions. A definition's label must be followed directly by a colon,
+/// so every definition contains `]:`; counting that sequence gives an upper
+/// bound without parsing.
+fn may_have_more_link_reference_definitions(markdown: &str, limit: usize) -> bool {
+    markdown.matches("]:").nth(limit).is_some()
 }
 
 /// Maximum depth of the syntax tree, computed iteratively so that deep trees
@@ -297,10 +372,13 @@ mod tests {
         let markdown = "a\n\nb\n\nc";
         let options = markdown_options();
         let arena = comrak::Arena::new();
-        assert!(parse_within_limit(&arena, markdown, &options, 7).is_some());
+        assert!(parse_within_limits(&arena, markdown, &options, 7, MAX_PARSE_TIME).is_ok());
         assert_eq!(arena.len(), 7);
         let arena = comrak::Arena::new();
-        assert!(parse_within_limit(&arena, markdown, &options, 6).is_none());
+        assert_eq!(
+            parse_within_limits(&arena, markdown, &options, 6, MAX_PARSE_TIME).err(),
+            Some(RenderError::TooManyNodes { limit: 6 })
+        );
     }
 
     #[test]
@@ -309,9 +387,95 @@ mod tests {
         let markdown = "|a".repeat(500) + "|\n" + &"|-".repeat(500) + "|\n" + &"x\n".repeat(1_000);
         let options = markdown_options();
         let arena = comrak::Arena::new();
-        assert!(parse_within_limit(&arena, &markdown, &options, 1_000).is_none());
+        assert_eq!(
+            parse_within_limits(&arena, &markdown, &options, 1_000, MAX_PARSE_TIME).err(),
+            Some(RenderError::TooManyNodes { limit: 1_000 })
+        );
         // comrak checks every 256 steps; one step adds at most a few nodes.
         assert!(arena.len() < 5_000, "allocated {} nodes", arena.len());
+    }
+
+    #[test]
+    fn parsing_stops_soon_after_time_limit() {
+        // Without any time to spend, parsing stops at the first check: well
+        // before the 10 000 paragraphs, which need 20 001 nodes, are parsed.
+        let markdown = "a\n\n".repeat(10_000);
+        let options = markdown_options();
+        let arena = comrak::Arena::new();
+        assert_eq!(
+            parse_within_limits(&arena, &markdown, &options, MAX_NODES, Duration::ZERO).err(),
+            Some(RenderError::ParsingTooSlow {
+                limit: Duration::ZERO
+            })
+        );
+        assert!(arena.len() < 5_000, "allocated {} nodes", arena.len());
+    }
+
+    #[test]
+    fn node_limit_takes_precedence_over_time_limit() {
+        let markdown = "a\n\n".repeat(10_000);
+        let options = markdown_options();
+        let arena = comrak::Arena::new();
+        assert_eq!(
+            parse_within_limits(&arena, &markdown, &options, 0, Duration::ZERO).err(),
+            Some(RenderError::TooManyNodes { limit: 0 })
+        );
+    }
+
+    #[test]
+    fn link_reference_definitions_are_counted_by_their_colon() {
+        let markdown = "[a]: /u\n> [b]: /v\n";
+        assert!(!may_have_more_link_reference_definitions(markdown, 2));
+        assert!(may_have_more_link_reference_definitions(markdown, 1));
+        // A label may span lines, but the colon follows its bracket.
+        assert!(may_have_more_link_reference_definitions("[a\nb]: /u\n", 0));
+    }
+
+    fn link_reference_definitions(count: usize) -> String {
+        use std::fmt::Write as _;
+        let mut markdown = String::new();
+        for i in 0..count {
+            writeln!(markdown, "[l{i}]: /u").unwrap();
+        }
+        markdown
+    }
+
+    #[test]
+    fn accepts_link_reference_definitions_at_limit() {
+        let markdown = link_reference_definitions(MAX_LINK_REFERENCE_DEFINITIONS);
+        assert!(render_html(&markdown).is_ok());
+    }
+
+    #[test]
+    fn rejects_link_reference_definitions_above_limit() {
+        let markdown = link_reference_definitions(MAX_LINK_REFERENCE_DEFINITIONS + 1);
+        assert_eq!(
+            render_html(&markdown),
+            Err(RenderError::TooManyLinkReferenceDefinitions {
+                limit: MAX_LINK_REFERENCE_DEFINITIONS
+            })
+        );
+        assert!(toggle_task(&format!("- [ ] t\n\n{markdown}"), 0).is_none());
+    }
+
+    #[test]
+    fn link_reference_definition_error_message_is_readable() {
+        let error = RenderError::TooManyLinkReferenceDefinitions { limit: 10 };
+        assert_eq!(
+            error.to_string(),
+            "document is too complex to render (more than 10 possible link reference definitions)"
+        );
+    }
+
+    #[test]
+    fn parse_time_error_message_is_readable() {
+        let error = RenderError::ParsingTooSlow {
+            limit: Duration::from_secs(3),
+        };
+        assert_eq!(
+            error.to_string(),
+            "document is too complex to render (parsing takes longer than 3 seconds)"
+        );
     }
 
     #[test]

@@ -38,9 +38,10 @@ Only the latest release receives security fixes during early development.
   The App Sandbox allows outgoing connections only because WebKit, which
   shows the preview, requires it. CI ensures that the app's own code uses no
   networking APIs and the core no networking libraries.
-- **Resource limits.** Inputs above 10 MiB, nested deeper than 1000 levels
-  or expanding to more than 1,000,000 syntax tree nodes are rejected to
-  prevent denial of service.
+- **Resource limits.** Inputs above 10 MiB, nested deeper than 1000 levels,
+  expanding to more than 1,000,000 syntax tree nodes or with more than
+  10,000 possible link reference definitions are rejected, and parsing
+  stops after 3 seconds, to prevent denial of service.
 - **Memory safety.** The core is written in safe Rust (`unsafe` is forbidden
   by a compiler lint).
 - **Verification.** Every change runs unit, snapshot, property-based and

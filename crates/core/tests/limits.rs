@@ -9,6 +9,7 @@
 
 mod common;
 
+use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
 use common::invariants::assert_safe_html;
@@ -35,7 +36,12 @@ fn render_on_small_stack(input: String) {
             assert!(elapsed < TIME_LIMIT, "took {elapsed:?}");
             match result {
                 Ok(html) => assert_safe_html(&html, "<large input>"),
-                Err(RenderError::NestingTooDeep { .. } | RenderError::TooManyNodes { .. }) => {}
+                Err(
+                    RenderError::NestingTooDeep { .. }
+                    | RenderError::TooManyNodes { .. }
+                    | RenderError::ParsingTooSlow { .. }
+                    | RenderError::TooManyLinkReferenceDefinitions { .. },
+                ) => {}
                 Err(other) => panic!("unexpected error: {other}"),
             }
         })
@@ -191,6 +197,42 @@ fn long_link_address_with_many_dot_segments() {
         "a".repeat(n),
         "../".repeat(n)
     ));
+}
+
+/// Parsing stops after `MAX_PARSE_TIME` (SR-2026-007). Before, this input
+/// of 1 MiB took 16 seconds to parse.
+#[test]
+fn many_links_followed_by_angle_brackets() {
+    render_on_small_stack("http://a.com<".repeat((1 << 20) / 13));
+}
+
+/// `count` link reference definitions whose labels are slow to collect.
+fn slow_link_reference_definitions(count: usize) -> String {
+    let mut input = String::new();
+    for i in 0..count {
+        writeln!(input, "[xdkr6g0l4hubvjx9{i:08}wcarad2o]:u").unwrap();
+    }
+    input
+}
+
+/// Documents with more than `MAX_LINK_REFERENCE_DEFINITIONS` possible
+/// definitions are rejected before parsing (SR-2026-007). Before, this input
+/// of 4 MiB took 19 seconds to parse, and one at the size limit almost four
+/// minutes.
+#[test]
+fn many_link_reference_definitions() {
+    let line_length = "[xdkr6g0l4hubvjx900000000wcarad2o]:u\n".len();
+    render_on_small_stack(slow_link_reference_definitions((4 << 20) / line_length));
+}
+
+/// Up to the limit, such definitions are accepted and render quickly.
+#[test]
+fn link_reference_definitions_up_to_the_limit() {
+    let input =
+        slow_link_reference_definitions(markdown_editor_core::MAX_LINK_REFERENCE_DEFINITIONS);
+    let start = Instant::now();
+    assert!(render_html(&input).is_ok());
+    assert!(start.elapsed() < TIME_LIMIT, "took {:?}", start.elapsed());
 }
 
 #[test]
