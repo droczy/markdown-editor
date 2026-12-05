@@ -7,7 +7,7 @@
 //! has not changed since the page was rendered, then applies the edit from
 //! [`toggle_task`]: exactly one character between the brackets changes.
 
-use crate::{MAX_INPUT_BYTES, MAX_NODES, markdown_options, parse_within_limit};
+use crate::{MAX_INPUT_BYTES, MAX_NODES, MAX_PARSE_TIME, markdown_options, parse_within_limits};
 
 /// Longest accepted task link token, in bytes.
 pub const MAX_TASK_TOKEN_BYTES: usize = 64;
@@ -45,7 +45,7 @@ pub fn toggle_task(markdown: &str, index: usize) -> Option<TaskToggle> {
     }
     let options = markdown_options();
     let arena = comrak::Arena::new();
-    let root = parse_within_limit(&arena, markdown, &options, MAX_NODES)?;
+    let root = parse_within_limits(&arena, markdown, &options, MAX_NODES, MAX_PARSE_TIME).ok()?;
     let position = root
         .descendants()
         .filter_map(|node| match node.data().value {
