@@ -29,6 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   versions. Before, a lock file that no longer matched the manifests went
   unnoticed, and fuzzing built the newest matching versions instead, which
   can be younger than the 14-day minimum for new releases.
+- Parsing a document stops after 3 seconds, and documents with more than
+  10,000 possible link reference definitions are not parsed at all; in both
+  cases the preview reports the document as too complex, as for the other
+  limits (denial of service, SR-2026-007). Certain crafted documents took
+  quadratic time to parse: one of 1 MiB kept the preview busy for about 16
+  seconds, larger ones for several minutes, while the editor kept working.
+  The time limit also bounds parsing for inputs of this kind not known yet.
+  Ordinary documents stay far below both limits: 10 MiB of prose parse in
+  about 0.1 seconds. v0.1.0-beta.1 and v0.1.0-beta.2 are affected.
 
 ## [0.1.0-beta.2] - 2026-12-01
 

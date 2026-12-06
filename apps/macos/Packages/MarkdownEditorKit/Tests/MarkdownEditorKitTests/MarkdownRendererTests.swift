@@ -83,6 +83,15 @@ struct MarkdownRendererTests {
         }
     }
 
+    @Test("Too many link reference definitions are reported as a typed error")
+    func tooManyLinkReferenceDefinitions() {
+        let limit = MarkdownRenderer.maxLinkReferenceDefinitions
+        let markdown = String(repeating: "[a]: /u\n", count: Int(limit) + 1)
+        #expect(throws: MarkdownRenderer.Failure.tooManyLinkReferenceDefinitions(limit: limit)) {
+            try MarkdownRenderer.renderSynchronously(markdown)
+        }
+    }
+
     @Test("Errors have readable descriptions")
     func errorDescriptions() {
         let tooDeep = MarkdownRenderer.Failure.nestingTooDeep(depth: 5, limit: 3)
@@ -94,6 +103,13 @@ struct MarkdownRendererTests {
         let tooComplex = MarkdownRenderer.Failure.tooManyNodes(limit: 1_000_000)
         #expect(tooComplex.errorDescription?.hasPrefix("The document is too complex") == true)
         #expect(tooComplex.errorDescription?.contains(1_000_000.formatted()) == true)
+        let tooSlow = MarkdownRenderer.Failure.parsingTooSlow(limitMilliseconds: 3_000)
+        #expect(tooSlow.errorDescription?.hasPrefix("The document is too complex") == true)
+        #expect(tooSlow.errorDescription?.contains("3 seconds") == true)
+        let manyDefinitions = MarkdownRenderer.Failure.tooManyLinkReferenceDefinitions(
+            limit: 10_000)
+        #expect(manyDefinitions.errorDescription?.hasPrefix("The document is too complex") == true)
+        #expect(manyDefinitions.errorDescription?.contains(10_000.formatted()) == true)
     }
 
     @Test("Concurrent rendering from many tasks is safe and consistent")
@@ -119,5 +135,6 @@ struct MarkdownRendererTests {
         #expect(MarkdownRenderer.maxInputBytes == 10 * 1024 * 1024)
         #expect(MarkdownRenderer.maxNestingDepth == 1_000)
         #expect(MarkdownRenderer.maxNodes == 1_000_000)
+        #expect(MarkdownRenderer.maxLinkReferenceDefinitions == 10_000)
     }
 }
