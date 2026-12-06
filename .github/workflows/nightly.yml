@@ -34,6 +34,8 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-deny@0.20.2
+          # Fail instead of installing a tool without verifying its checksum.
+          fallback: none
       - run: cargo deny --locked check advisories
 
   # A published release keeps its locked dependencies when main moves on:
@@ -74,6 +76,7 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-deny@0.20.2
+          fallback: none
       - run: cargo deny --manifest-path release/Cargo.toml --config deny.toml --locked check advisories
 
   fuzz:
@@ -85,9 +88,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_NIGHTLY" --profile minimal
-      - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
-        with:
-          tool: cargo-fuzz@0.13.2
+      # Built from crates.io, as in the fuzz job of ci.yml.
+      - run: cargo "+$RUST_NIGHTLY" install --locked cargo-fuzz@0.13.2
       # cargo-fuzz has no --locked option: fuzz only the locked versions, as
       # in the fuzz job of ci.yml.
       - name: Check that fuzz/Cargo.lock is up to date
@@ -117,6 +119,7 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-mutants@27.1.0
+          fallback: none
       - name: Test mutants with a memory limit
         env:
           SHARD: ${{ matrix.shard }}
