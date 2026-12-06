@@ -127,6 +127,8 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-cyclonedx@0.5.9
+          # Fail instead of installing a tool without verifying its checksum.
+          fallback: none
       - name: Build Rust core (XCFramework + Swift bindings)
         run: scripts/build-core-xcframework.sh
       - name: Build release app

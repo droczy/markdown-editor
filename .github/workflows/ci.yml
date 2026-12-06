@@ -84,6 +84,8 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-llvm-cov@0.9.1
+          # Fail instead of installing a tool without verifying its checksum.
+          fallback: none
       # The binding generator is a build tool without logic of its own.
       - run: cargo llvm-cov --workspace --exclude uniffi-bindgen --release --locked --fail-under-lines 95
 
@@ -98,6 +100,7 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: cargo-deny@0.20.2
+          fallback: none
       - run: cargo deny --locked check
 
   workflow-security:
@@ -111,6 +114,7 @@ jobs:
       - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
           tool: zizmor@1.31.1
+          fallback: none
       # Offline audits only: the workflow files are checked locally, nothing
       # is sent anywhere. Findings fail the job.
       - run: zizmor --offline --format github .github
@@ -179,9 +183,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_NIGHTLY" --profile minimal
-      - uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
-        with:
-          tool: cargo-fuzz@0.13.2
+      # Built from crates.io: install-action has no checksum for cargo-fuzz and
+      # would install a binary without verifying it.
+      - run: cargo "+$RUST_NIGHTLY" install --locked cargo-fuzz@0.13.2
       # cargo-fuzz has no --locked option. Without this check, a lock file
       # that no longer matches the manifests is updated on the fly, and
       # fuzzing builds the newest matching versions instead of the locked

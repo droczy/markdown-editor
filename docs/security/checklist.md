@@ -96,7 +96,7 @@ retired.
 | CI-2 | Untrusted values such as PR titles and branch names are never interpolated into scripts. |
 | CI-3 | Actions are pinned to full commit SHAs, and repository settings enforce this. |
 | CI-4 | Every CI job has a timeout. |
-| CI-5 | Toolchains and CI tools use pinned versions. |
+| CI-5 | Toolchains and CI tools use pinned versions, and CI tools are installed only with a verified checksum or from crates.io. |
 | CI-6 | Every CI job is a required check. `main` requires signed commits and linear history, forbids force pushes, and these rules also apply to administrators. |
 | CI-7 | Secret scanning with push protection, Dependabot alerts and security updates, CodeQL and private vulnerability reporting are enabled. |
 | CI-8 | Maintainer accounts use two-factor authentication. |

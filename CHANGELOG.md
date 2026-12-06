@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   versions. Before, a lock file that no longer matched the manifests went
   unnoticed, and fuzzing built the newest matching versions instead, which
   can be younger than the 14-day minimum for new releases.
+- CI tools are installed only with a verified checksum or from crates.io.
+  Before, the fuzzing jobs downloaded `cargo-fuzz` as a ready-made binary
+  without verifying it, because the action that installs the tools has no
+  checksum for it; they now build it from its source on crates.io. For all
+  other tools, a missing checksum now fails the job instead of leading to
+  such a download. The fuzzing jobs can only read the repository, and no
+  release file comes from them.
 - Parsing a document stops after 3 seconds, and documents with more than
   10,000 possible link reference definitions are not parsed at all; in both
   cases the preview reports the document as too complex, as for the other
