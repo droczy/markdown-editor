@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own repositories. Such advisories reach GitHub's advisory database late
   or not at all, so Dependabot and the advisory checks can miss them.
 
+### Fixed
+
+- Nightly mutation testing passes again. One mutant of the new parsing time
+  limit stopped exactly at the limit instead of right after it, which no
+  test can tell apart. Parsing now stops as soon as the limit is reached,
+  so this mutant no longer exists; the limit itself is unchanged.
+
 ### Security
 
 - Fuzzing, in every pull request and every night, first checks that
