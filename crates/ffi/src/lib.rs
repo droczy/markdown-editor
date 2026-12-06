@@ -28,6 +28,18 @@ pub enum RenderError {
         /// Maximum number of nodes.
         limit: u64,
     },
+    /// Parsing the document takes longer than
+    /// [`markdown_editor_core::MAX_PARSE_TIME`].
+    ParsingTooSlow {
+        /// Maximum parsing time in milliseconds.
+        limit_ms: u64,
+    },
+    /// The document may contain more than
+    /// [`max_link_reference_definitions`] link reference definitions.
+    TooManyLinkReferenceDefinitions {
+        /// Maximum number of definitions.
+        limit: u64,
+    },
 }
 
 impl std::fmt::Display for RenderError {
@@ -199,6 +211,13 @@ pub fn max_nodes() -> u64 {
     to_u64(markdown_editor_core::MAX_NODES)
 }
 
+/// Most link reference definitions a document may contain.
+#[uniffi::export]
+#[must_use]
+pub fn max_link_reference_definitions() -> u64 {
+    to_u64(markdown_editor_core::MAX_LINK_REFERENCE_DEFINITIONS)
+}
+
 impl From<markdown_editor_core::RenderError> for RenderError {
     fn from(error: markdown_editor_core::RenderError) -> Self {
         match error {
@@ -217,6 +236,14 @@ impl From<markdown_editor_core::RenderError> for RenderError {
             markdown_editor_core::RenderError::TooManyNodes { limit } => Self::TooManyNodes {
                 limit: to_u64(limit),
             },
+            markdown_editor_core::RenderError::ParsingTooSlow { limit } => Self::ParsingTooSlow {
+                limit_ms: u64::try_from(limit.as_millis()).unwrap_or(u64::MAX),
+            },
+            markdown_editor_core::RenderError::TooManyLinkReferenceDefinitions { limit } => {
+                Self::TooManyLinkReferenceDefinitions {
+                    limit: to_u64(limit),
+                }
+            }
         }
     }
 }
@@ -239,6 +266,16 @@ fn core_error(error: &RenderError) -> markdown_editor_core::RenderError {
         RenderError::TooManyNodes { limit } => markdown_editor_core::RenderError::TooManyNodes {
             limit: to_usize(limit),
         },
+        RenderError::ParsingTooSlow { limit_ms } => {
+            markdown_editor_core::RenderError::ParsingTooSlow {
+                limit: std::time::Duration::from_millis(limit_ms),
+            }
+        }
+        RenderError::TooManyLinkReferenceDefinitions { limit } => {
+            markdown_editor_core::RenderError::TooManyLinkReferenceDefinitions {
+                limit: to_usize(limit),
+            }
+        }
     }
 }
 
@@ -381,10 +418,22 @@ mod tests {
     }
 
     #[test]
+    fn reports_too_many_link_reference_definitions() {
+        let markdown = "[a]: /u\n".repeat(10_001);
+        assert_eq!(
+            render_html(&markdown),
+            Err(RenderError::TooManyLinkReferenceDefinitions {
+                limit: max_link_reference_definitions()
+            })
+        );
+    }
+
+    #[test]
     fn limits_match_the_core() {
         assert_eq!(max_input_bytes(), 10 * 1024 * 1024);
         assert_eq!(max_nesting_depth(), 1_000);
         assert_eq!(max_nodes(), 1_000_000);
+        assert_eq!(max_link_reference_definitions(), 10_000);
     }
 
     #[test]
@@ -406,6 +455,27 @@ mod tests {
         assert_eq!(
             error.to_string(),
             "document is too complex to render (more than 10 syntax tree nodes)"
+        );
+        let error = RenderError::ParsingTooSlow { limit_ms: 3_000 };
+        assert_eq!(
+            error.to_string(),
+            "document is too complex to render (parsing takes longer than 3 seconds)"
+        );
+        let error = RenderError::TooManyLinkReferenceDefinitions { limit: 10 };
+        assert_eq!(
+            error.to_string(),
+            "document is too complex to render (more than 10 possible link reference definitions)"
+        );
+    }
+
+    #[test]
+    fn parse_time_limit_crosses_the_boundary_in_milliseconds() {
+        let limit = std::time::Duration::from_millis(2_500);
+        let error = RenderError::from(markdown_editor_core::RenderError::ParsingTooSlow { limit });
+        assert_eq!(error, RenderError::ParsingTooSlow { limit_ms: 2_500 });
+        assert_eq!(
+            core_error(&error),
+            markdown_editor_core::RenderError::ParsingTooSlow { limit }
         );
     }
 

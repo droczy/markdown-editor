@@ -17,6 +17,12 @@ public enum MarkdownRenderer {
         /// The document's syntax tree would have more than
         /// ``MarkdownRenderer/maxNodes`` nodes.
         case tooManyNodes(limit: UInt64)
+        /// Parsing the document takes longer than the core's time limit.
+        case parsingTooSlow(limitMilliseconds: UInt64)
+        /// The document may contain more than
+        /// ``MarkdownRenderer/maxLinkReferenceDefinitions`` link reference
+        /// definitions.
+        case tooManyLinkReferenceDefinitions(limit: UInt64)
         /// An unexpected error inside the core, e.g. a caught panic. The app
         /// keeps running; the document is not affected.
         case internalError(String)
@@ -35,6 +41,13 @@ public enum MarkdownRenderer {
             case .tooManyNodes(let limit):
                 return "The document is too complex for the preview "
                     + "(more than \(limit.formatted()) elements)."
+            case .parsingTooSlow(let limitMilliseconds):
+                let seconds = Double(limitMilliseconds) / 1_000
+                return "The document is too complex for the preview "
+                    + "(reading it takes longer than \(seconds.formatted()) seconds)."
+            case .tooManyLinkReferenceDefinitions(let limit):
+                return "The document is too complex for the preview "
+                    + "(more than \(limit.formatted()) possible link definitions)."
             case .internalError(let message):
                 return "The preview could not be rendered: \(message)"
             }
@@ -49,6 +62,11 @@ public enum MarkdownRenderer {
 
     /// Largest syntax tree, in nodes, that can be rendered.
     public static let maxNodes: UInt64 = MarkdownEditorCore.maxNodes()
+
+    /// Most link reference definitions a document can contain to be rendered.
+    public static let maxLinkReferenceDefinitions: UInt64 =
+        MarkdownEditorCore
+        .maxLinkReferenceDefinitions()
 
     /// Base URL the preview page must be loaded with. Relative links resolve
     /// against it, which tells them apart from links to websites.
@@ -133,6 +151,10 @@ public enum MarkdownRenderer {
                 throw .nestingTooDeep(depth: depth, limit: limit)
             case .TooManyNodes(let limit):
                 throw .tooManyNodes(limit: limit)
+            case .ParsingTooSlow(let limitMs):
+                throw .parsingTooSlow(limitMilliseconds: limitMs)
+            case .TooManyLinkReferenceDefinitions(let limit):
+                throw .tooManyLinkReferenceDefinitions(limit: limit)
             }
         } catch {
             throw .internalError(error.localizedDescription)
