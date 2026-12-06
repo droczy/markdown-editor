@@ -235,7 +235,7 @@ fn parse_within_limits<'a>(
     // merged away later, so its size reflects the memory actually in use.
     let too_many_nodes = || arena.len() > max_nodes;
     let start = Instant::now();
-    let should_stop = || too_many_nodes() || start.elapsed() > max_time;
+    let should_stop = || too_many_nodes() || start.elapsed() >= max_time;
     let parsed = comrak::try_parse_document(arena, markdown, options, &should_stop);
     // comrak asks only every few hundred steps; check the final size exactly.
     if too_many_nodes() {
