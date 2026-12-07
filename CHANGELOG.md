@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The time limit also bounds parsing for inputs of this kind not known yet.
   Ordinary documents stay far below both limits: 10 MiB of prose parse in
   about 0.1 seconds. v0.1.0-beta.1 and v0.1.0-beta.2 are affected.
+- Two advisories for `serde_json` (RUSTSEC-2026-0649 and RUSTSEC-2026-0650)
+  are accepted until the fixed version is 14 days old. They do not affect
+  the app or its published versions: only the tool that generates the Swift
+  bindings uses `serde_json`, and the affected feature is off. The
+  dependency check now fails if a dependency turns it on.
 
 ## [0.1.0-beta.2] - 2026-12-01
 
