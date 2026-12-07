@@ -14,6 +14,15 @@ ignore = [
     # template configuration; it never processes untrusted input and is not
     # part of the app. Revisit on every UniFFI update.
     { id = "RUSTSEC-2026-0374", reason = "build-time only via uniffi_bindgen/askama; not shipped" },
+    # serde_json before 1.0.157: both flaws are in `RawValue`, which exists
+    # only with the feature `raw_value`. No dependency enables it (enforced by
+    # `features` under [bans]), and serde_json is only used by UniFFI's
+    # binding generator; it is not part of the app. 1.0.157 was published on
+    # 2026-12-07: update once it is 14 days old (2026-12-21). Remove both
+    # exceptions and the feature ban after the first release with the update
+    # (the nightly check of the latest release needs them until then).
+    { id = "RUSTSEC-2026-0649", reason = "feature raw_value is off; binding generator only, not shipped" },
+    { id = "RUSTSEC-2026-0650", reason = "feature raw_value is off; binding generator only, not shipped" },
 ]
 
 [licenses]
@@ -36,6 +45,9 @@ multiple-versions = "warn"
 wildcards = "deny"
 # Path dependencies between our own unpublished crates are fine.
 allow-wildcard-paths = true
+# The exceptions for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 hold only while
+# this feature is off.
+features = [{ crate = "serde_json", deny = ["raw_value"] }]
 # The app must never connect to the network by itself: the sandbox allows
 # outgoing connections only because WebKit requires it (see
 # docs/security/threat-model.md, I1). Networking crates are therefore banned
