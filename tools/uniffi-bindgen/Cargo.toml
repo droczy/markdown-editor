@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 # Must match the uniffi version of markdown-editor-ffi exactly.
-uniffi = { version = "=0.32.2", features = ["cli"] }
+uniffi = { version = "=0.33.0", features = ["cli"] }
 
 [lints]
 workspace = true
