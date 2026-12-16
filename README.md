@@ -1,0 +1,34 @@
+# markdown-editor
+
+An editor for Markdown files, at an early stage and built for its author's own use. The name is a working title: it stands in this file and nowhere else, which `check.sh` enforces, so that it stays cheap to change.
+
+## How it is built
+
+Claude Code writes all of the code. The owner decides what is built, tries every build and merges every pull request. What is wanted next is an open issue; what was set aside is an issue closed as not planned, which can be reopened at any time.
+
+Pull requests from outside are not accepted.
+
+## New machine
+
+Clone the repo, then run in it:
+
+```sh
+./setup.sh --dry-run
+./setup.sh
+```
+
+`setup.sh` activates the git hooks and names the tools that are missing; it installs nothing. The tools are `gitleaks`, `shellcheck` and `shfmt`.
+
+## Rules
+
+`./check.sh` runs every check. The pre-commit hook runs it before each commit, and the workflows in `.github/` run it and the rules for the owner's files for each pull request. No hook or check enforces the following in full.
+
+- A change is done when its checks pass and the owner has tried the build.
+- Before a feature is proposed or built, the open and the closed issues are searched for it.
+- Only the owner merges. `.claude/settings.json` denies Claude the merge command, which stops a slip but not every other way.
+- Issues, pull requests and docs contain no emojis; the commit-msg hook keeps them out of commit messages. Test data may contain them.
+- The reason for a line is a comment next to it, and the reason for a change is in its commit message.
+
+## License
+
+MIT, see `LICENSE`.

@@ -1,0 +1,57 @@
+# Applies the rules for the owner's files to each pull request; the rules are
+# in .github/owner-rules.sh. The event pull_request_target takes this workflow
+# and the script from the base branch, not from the pull request, so a pull
+# request cannot change the rules that judge it. The pull request is read as
+# data only: none of its code is run.
+name: owner-files
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: owner-files-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # For this event GITHUB_SHA is the last commit of the base branch.
+      - name: Fetch the rules from the base branch
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          git init --quiet .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet FETCH_HEAD
+
+      - name: Apply them to the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          pr="repos/$GITHUB_REPOSITORY/pulls/$PR"
+          head="$(gh api "$pr" --jq '.head.sha')"
+          count="$(gh api "$pr" --jq '.changed_files')"
+          # GitHub lists at most 3000 files of a pull request.
+          if [ "$count" -ge 3000 ]; then
+            echo "owner-files: too many changed files to judge; split the pull request" >&2
+            exit 1
+          fi
+          gh api --paginate "$pr/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' >"$RUNNER_TEMP/paths"
+
+          # The two files with a budget, as the pull request leaves them.
+          git fetch --quiet --depth=1 origin "$head"
+          for f in SPEC.md CLAUDE.md; do
+            git show "$head:$f" >"$RUNNER_TEMP/$f" 2>/dev/null || : >"$RUNNER_TEMP/$f"
+          done
+
+          .github/owner-rules.sh "$RUNNER_TEMP/paths" "$RUNNER_TEMP/SPEC.md" "$RUNNER_TEMP/CLAUDE.md"

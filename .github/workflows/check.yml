@@ -1,0 +1,55 @@
+# Runs every check of the repo for each pull request and for each commit on
+# main. The steps use no action, only git and the tools of the runner, so
+# there is no third-party code to pin or to update.
+name: check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # A Mac, like the machine the project is developed on, so that the checks
+    # meet the same tools.
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - name: Fetch the code
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          git init --quiet .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet FETCH_HEAD
+
+      - name: Install the tools
+        run: brew install gitleaks shellcheck shfmt
+
+      - name: Run every check
+        run: ./check.sh
+
+      # The title becomes the header of the commit on main. It reaches the
+      # shell through the environment, never as part of the script.
+      - name: Check the title of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MSG_TITLE: "1"
+          COMMIT_MSG_SUFFIX: " (#${{ github.event.pull_request.number }})"
+        run: |
+          printf '%s\n' "$TITLE" >"$RUNNER_TEMP/title"
+          hooks/commit-msg "$RUNNER_TEMP/title"

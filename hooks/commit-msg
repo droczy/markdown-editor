@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Reject commit messages that do not follow Conventional Commits or that
+# contain an emoji. Header: type(scope): description, lower case, at most 72
+# characters, no trailing period. Activated by setup.sh through
+# core.hooksPath.
+#
+# The check workflow runs this hook on the title of a pull request as well,
+# since the title becomes the header of the commit on main. It sets
+# COMMIT_MSG_TITLE=1, which ends the exemption for merge and fixup commits,
+# and COMMIT_MSG_SUFFIX to what GitHub appends to the title, which counts
+# towards the length.
+set -euo pipefail
+
+msg_file="$1"
+header="$(head -n 1 "$msg_file")"
+suffix="${COMMIT_MSG_SUFFIX:-}"
+
+types="feat|fix|refactor|build|docs|chore|revert|test|ci"
+pattern="^(${types})(\([a-z0-9-]+\))?: [a-z0-9].*[^.]$"
+
+fail() {
+  printf 'commit-msg: %s\n' "$1" >&2
+  printf '  got: %s\n' "$header" >&2
+  printf '  expected: type(scope): description  (types: %s)\n' "${types//|/, }" >&2
+  exit 1
+}
+
+# An emoji is a character that is drawn as one by default, or any character
+# followed by the selector that asks for it (U+FE0F). Comment lines and the
+# diff that `git commit -v` appends are not part of the message. Perl reads
+# the whole text before it judges, so the pipe is never cut short.
+if ! sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$msg_file" |
+  perl -CS -0777 -ne 'exit 1 if /[\p{Emoji_Presentation}\x{FE0F}]/'; then
+  fail "the message contains an emoji"
+fi
+
+if [ "${COMMIT_MSG_TITLE:-0}" != 1 ]; then
+  case "$header" in
+    Merge* | fixup!* | squash!*) exit 0 ;;
+  esac
+fi
+
+if [ $((${#header} + ${#suffix})) -gt 72 ]; then
+  if [ -n "$suffix" ]; then
+    fail "header is longer than 72 characters once '$suffix' is appended"
+  fi
+  fail "header is longer than 72 characters"
+fi
+if ! grep -Eq "$pattern" <<<"$header"; then
+  fail "header does not match Conventional Commits"
+fi
