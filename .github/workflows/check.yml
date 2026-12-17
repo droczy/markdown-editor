@@ -18,9 +18,11 @@ concurrency:
 
 jobs:
   check:
-    # A Mac, like the machine the project is developed on, so that the checks
-    # meet the same tools.
-    runs-on: macos-latest
+    # Linux for now. Nothing the checks do needs a Mac yet, and jobs for the
+    # Mac runners waited up to fifteen minutes for a machine, some in vain.
+    # The pre-commit hook still runs check.sh on the Mac the project is
+    # developed on.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -36,8 +38,14 @@ jobs:
           git fetch --quiet --depth=1 origin "$GITHUB_SHA"
           git checkout --quiet FETCH_HEAD
 
+      # Homebrew is installed on the runner but not on its PATH. With it the
+      # checks meet the same tools as on the Mac; the last line keeps them on
+      # the PATH for the steps that follow.
       - name: Install the tools
-        run: brew install gitleaks shellcheck shfmt
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install gitleaks shellcheck shfmt
+          echo "$HOMEBREW_PREFIX/bin" >>"$GITHUB_PATH"
 
       - name: Run every check
         run: ./check.sh
