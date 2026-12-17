@@ -106,6 +106,20 @@ else
   fi
 fi
 
+say "check: no file marks work that is left to do"
+# Work that is left to do is an issue, where the owner sees it; a mark in a
+# file waits for a reader who may never come. The marks are put together here
+# so that this file does not contain them itself.
+marks="$(printf '%s%s|%s%s|%s%s' TO DO FIX ME XX X)"
+status=0
+hits="$(git grep -n -I -w -E -e "$marks" -- .)" || status=$?
+[ "$status" -le 1 ] || die "git grep failed while looking for marks of work that is left to do"
+if [ -n "$hits" ]; then
+  printf 'error: a file marks work that is left to do; open an issue instead:\n' >&2
+  printf '%s\n' "$hits" >&2
+  exit 1
+fi
+
 say "check: gitleaks"
 # Quiet unless it finds something; a finding is shown with its file and line
 # and with the secret blanked out.
