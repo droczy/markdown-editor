@@ -12,3 +12,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 - A save changes only the places the owner edited; every other byte of the file stays as it was.
 - Other programs change the files while they are open: Neovim, git, other editors, Claude.
 - A file from any source is safe to open: the editor treats its content purely as data and reaches the network only when the owner asks.
+- A document exports to a PDF that can be passed on as it is: paged, with page numbers, and with page breaks where the owner wants them.
