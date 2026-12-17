@@ -4,3 +4,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 
 - The editor is for the Markdown its owner writes and reads: short-lived and lasting notes that stay with the owner, documentation of projects and research that is read on GitHub, and documents that are passed on as PDF. It is built because no open-source editor offers everything below at once.
 - Markdown means GitHub Flavored Markdown, with mathematics in LaTeX notation and diagrams in Mermaid.
+- The core of the editor is three views of a document: the editor view shows its source, the render view its rendering, and the split view both side by side. The owner switches between them at any time, and the rendering follows the text as it is typed, before any save.
