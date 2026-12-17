@@ -8,3 +8,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 - By default the source is edited in the editor view. The owner can also edit in their own Neovim: a window of the editor then shows the text live, as it is typed and before any save, and the views can be switched there as well.
 - The same program opens a single file anywhere on disk and a folder as a vault. A vault adds a file tree, search, links between its files, and the automatic filing of pasted images and documents.
 - The editor works completely offline: everything it does happens on the owner's machine, on ordinary local files.
+- The files are normal Markdown and stay so: whatever the editor writes into one is standard syntax in plain view, and the file remains fully usable in any other editor.
