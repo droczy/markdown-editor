@@ -1,0 +1,20 @@
+[package]
+name = "editor-bridge"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+# A static library, linked into the app: the editor stays one program in one
+# process.
+crate-type = ["staticlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+editor-core = { path = "../core" }
+# Writes both sides of the crossing between Rust and Swift from the items
+# that are marked in this crate, so that neither side is written by hand.
+uniffi = "0.33.0"

@@ -1,0 +1,14 @@
+# The scan for secrets uses the rules that gitleaks brings and skips what the
+# builds write: those folders are not part of the repo (see .gitignore), and
+# reading through them takes longer than every other check together.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "what the builds write"
+paths = [
+  '''^target/''',
+  '''^build/''',
+  '''^mac/\.build/''',
+  '''^mac/Generated/''',
+]

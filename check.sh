@@ -21,7 +21,7 @@ die() {
 
 # The shell scripts of the repo, and their tests, which sit next to the
 # script they test.
-SCRIPTS="setup.sh check.sh hooks/commit-msg hooks/pre-commit .github/owner-rules.sh"
+SCRIPTS="setup.sh check.sh build.sh hooks/commit-msg hooks/pre-commit .github/owner-rules.sh"
 TESTS="$(git ls-files '*.test.sh')"
 
 # The only files that may contain the name of the project.
@@ -110,5 +110,37 @@ say "check: gitleaks"
 # Quiet unless it finds something; a finding is shown with its file and line
 # and with the secret blanked out.
 gitleaks dir --no-banner --redact --verbose --log-level warn .
+
+say "check: the format of the Rust code"
+cargo fmt --all --check
+
+say "check: clippy"
+# Cargo.toml says which lints apply and why. Here each of them is an error.
+cargo clippy --quiet --workspace --all-targets --locked -- -D warnings
+
+say "check: the tests of the Rust code"
+cargo test --quiet --workspace --locked
+
+# The frontend is written for AppKit, which only a Mac has. Elsewhere, as in
+# the check workflow, the Rust side is all that can be checked.
+if [ "$(uname -s)" = "Darwin" ]; then
+  say "check: the format of the Swift code"
+  swift format lint --strict --recursive mac/Package.swift mac/Sources mac/Tests
+
+  # The output of the build and of the tests is shown only when they fail.
+  say "check: the app builds"
+  if ! log="$(./build.sh 2>&1)"; then
+    printf '%s\n' "$log" >&2
+    die "build.sh failed"
+  fi
+
+  say "check: the tests of the frontend"
+  if ! log="$(swift test --package-path mac 2>&1)"; then
+    printf '%s\n' "$log" >&2
+    die "the tests of the frontend failed"
+  fi
+else
+  say "skip: the frontend is built and tested on a Mac only"
+fi
 
 say "all checks passed"

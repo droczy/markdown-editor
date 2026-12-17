@@ -1,0 +1,5 @@
+# The names of the two Swift modules that are written from this crate: the
+# one a frontend imports, and the C declarations below it.
+[bindings.swift]
+module_name = "Core"
+ffi_module_name = "CoreFFI"

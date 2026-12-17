@@ -1,0 +1,6 @@
+# A test may stop at the first thing that is not as expected: that is what
+# makes it fail.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true

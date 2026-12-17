@@ -9,7 +9,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
-TOOLS="gitleaks shellcheck shfmt"
+TOOLS="gitleaks shellcheck shfmt cargo swift"
 DRY_RUN=0
 
 usage() {
@@ -56,6 +56,12 @@ name_missing_tools() {
       missing=1
     fi
   done
+  # cargo is there as soon as rustup is. The version of Rust that the repo
+  # fixes in rust-toolchain.toml is a download of its own.
+  if command -v cargo >/dev/null 2>&1 && ! (cd "$REPO" && cargo --version >/dev/null 2>&1); then
+    err "the version of Rust that rust-toolchain.toml fixes is missing; rustup toolchain install fetches it"
+    missing=1
+  fi
   if [ "$missing" -eq 1 ]; then
     err "install the missing tools, then run ./check.sh"
     exit 1
