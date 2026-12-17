@@ -6,3 +6,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 - Markdown means GitHub Flavored Markdown, with mathematics in LaTeX notation and diagrams in Mermaid.
 - The core of the editor is three views of a document: the editor view shows its source, the render view its rendering, and the split view both side by side. The owner switches between them at any time, and the rendering follows the text as it is typed, before any save.
 - By default the source is edited in the editor view. The owner can also edit in their own Neovim: a window of the editor then shows the text live, as it is typed and before any save, and the views can be switched there as well.
+- The same program opens a single file anywhere on disk and a folder as a vault. A vault adds a file tree, search, links between its files, and the automatic filing of pasted images and documents.
