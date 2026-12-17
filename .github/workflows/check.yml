@@ -47,6 +47,17 @@ jobs:
           brew install gitleaks shellcheck shfmt
           echo "$HOMEBREW_PREFIX/bin" >>"$GITHUB_PATH"
 
+      # The version of Rust that the repo builds with is fixed in
+      # rust-toolchain.toml. The runner brings another one, and rustup would
+      # fetch the fixed one unasked the first time cargo runs; this step does
+      # it in plain view instead. As long as the file does not exist there is
+      # nothing to install.
+      - name: Install the Rust toolchain
+        run: |
+          if [ -f rust-toolchain.toml ]; then
+            rustup toolchain install --no-self-update
+          fi
+
       - name: Run every check
         run: ./check.sh
 
