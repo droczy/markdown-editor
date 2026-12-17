@@ -9,3 +9,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 - The same program opens a single file anywhere on disk and a folder as a vault. A vault adds a file tree, search, links between its files, and the automatic filing of pasted images and documents.
 - The editor works completely offline: everything it does happens on the owner's machine, on ordinary local files.
 - The files are normal Markdown and stay so: whatever the editor writes into one is standard syntax in plain view, and the file remains fully usable in any other editor.
+- A save changes only the places the owner edited; every other byte of the file stays as it was.
