@@ -27,7 +27,9 @@ Clone the repo, then run in it:
 - Before a feature is proposed or built, the open and the closed issues are searched for it.
 - Only the owner merges. `.claude/settings.json` denies Claude the merge command, which stops a slip but not every other way.
 - Issues, pull requests and docs contain no emojis; the commit-msg hook keeps them out of commit messages. Test data may contain them.
-- The reason for a line is a comment next to it, and the reason for a change is in its commit message.
+- A comment gives the reason for a line that the code cannot show: a demand of the spec, a behaviour of the platform that was measured, an alternative that was rejected. It retells neither the code nor the change; the reason for a change is in its commit message.
+- What a type or a test can hold is not left to a comment: a comment that has gone stale fails nowhere, and the next session believes it.
+- Work that is left to do is an issue, not a mark in a file. `check.sh` rejects the usual marks.
 
 ## License
 
