@@ -1,0 +1,40 @@
+# The Rust side of the editor. `core` is the editor without a user interface,
+# `bridge` hands the core to the Swift frontend, and `bindgen` is the tool
+# that writes the Swift side of the bridge.
+[workspace]
+resolver = "3"
+members = ["core", "bridge", "bindgen"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+# Nothing here is a library for others.
+publish = false
+version = "0.0.0"
+
+# The lints are strict from the first line, because a lint that is raised
+# later meets every file that exists by then. They are warnings here and
+# errors in check.sh, so that a build during work is not stopped by them.
+[workspace.lints.rust]
+# The core forbids unsafe code outright. The bridge has to allow it, since the
+# functions it exports to Swift are unsafe by their nature.
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# A panic takes the app down, and with it what the owner has not saved. Code
+# outside of tests therefore has to say what happens when something is missing
+# or out of range.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+indexing_slicing = "warn"
+string_slice = "warn"
+unreachable = "warn"
+# Work that is left to do is an issue, and nothing prints behind the back of
+# a frontend.
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"

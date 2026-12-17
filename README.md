@@ -4,6 +4,8 @@ An editor for Markdown files, at an early stage and built for its author's own u
 
 ## How it is built
 
+The editor is a core in Rust, in `core/`, with a native frontend on top: for macOS it is written in Swift, in `mac/`, and `bridge/` joins the two. Everything that is not user interface belongs in the core.
+
 Claude Code writes all of the code. The owner decides what is built, tries every build and merges every pull request. What is wanted next is an open issue; what was set aside is an issue closed as not planned, which can be reopened at any time.
 
 Pull requests from outside are not accepted.
@@ -17,7 +19,18 @@ Clone the repo, then run in it:
 ./setup.sh
 ```
 
-`setup.sh` activates the git hooks and names the tools that are missing; it installs nothing. The tools are `gitleaks`, `shellcheck` and `shfmt`.
+`setup.sh` activates the git hooks and names the tools that are missing; it installs nothing. The tools are `gitleaks`, `shellcheck` and `shfmt` for the checks, and Rust through `rustup` and Xcode for the editor itself.
+
+## Build
+
+On a Mac:
+
+```sh
+./build.sh
+open -a "$PWD/build/markdown-editor.app" SPEC.md
+```
+
+`build.sh` builds the app into `build/`; `open` finds it only by its full path. The app shows each file in a window of its own and only reads it.
 
 ## Rules
 

@@ -1,0 +1,5 @@
+# What the builds write.
+/target/
+/build/
+/mac/.build/
+/mac/Generated/

@@ -1,0 +1,7 @@
+# The version of Rust that the editor is built with, on the Mac and in the
+# check workflow alike, so that compiler, formatter and linter agree
+# everywhere. Raising it is a change of its own.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
