@@ -11,3 +11,4 @@ What the editor is to be. An entry says what the editor is, never what it leaves
 - The files are normal Markdown and stay so: whatever the editor writes into one is standard syntax in plain view, and the file remains fully usable in any other editor.
 - A save changes only the places the owner edited; every other byte of the file stays as it was.
 - Other programs change the files while they are open: Neovim, git, other editors, Claude.
+- A file from any source is safe to open: the editor treats its content purely as data and reaches the network only when the owner asks.
